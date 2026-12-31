@@ -1,0 +1,54 @@
+sequenceDiagram
+    actor Receptionist as Приемчик
+    actor Technician as Техник
+    actor Client as Клиент
+    participant OrderService as ServiceOrderService
+    participant AI as AiDiagnosticAdvisor
+    participant Notif as NotificationService
+    participant DB as Repository/DB
+
+    Receptionist->>+OrderService: createOrder(deviceId, defect, underWarranty, dueDate)
+    OrderService->>+DB: save(order, RECEIVED)
+    DB-->>-OrderService: savedOrder
+    OrderService-->>-Receptionist: orderCreated
+
+    Receptionist->>+OrderService: assignTechnician(orderId, techId)
+    OrderService->>+DB: save(order, ASSIGNED)
+    DB-->>-OrderService: updatedOrder
+    OrderService-->>-Receptionist: assigned
+
+    Technician->>+OrderService: requestAiSuggestion(orderId)
+    OrderService->>+AI: suggest(category, brandModel, defect)
+    AI-->>-OrderService: suggestion
+    Note over OrderService,DB: Предложението само се показва - не се записва автоматично
+    OrderService-->>-Technician: suggestion
+
+    Technician->>+OrderService: submitDiagnosisAndQuote(orderId, diagnosis, laborCost, estimatedPartsCost)
+    OrderService->>+DB: save(quote PENDING, order AWAITING_APPROVAL)
+    DB-->>-OrderService: savedQuote
+    OrderService->>+Notif: createNotification(orderId, clientId, QUOTE_PENDING, msg)
+    Notif-->>-OrderService: savedNotification
+    OrderService-->>-Technician: quoteCreated
+
+    alt Клиентът потвърждава платената оферта
+        Client->>+OrderService: respondToQuote(orderId, true)
+        OrderService->>+DB: save(quote APPROVED, order APPROVED)
+        DB-->>-OrderService: updatedOrder
+        OrderService-->>-Client: quoteApproved
+        Technician->>+OrderService: completeRepair(orderId, usedParts, testResults)
+        OrderService->>+DB: save(usedParts, order READY_FOR_PICKUP)
+        DB-->>-OrderService: completedOrder
+        OrderService->>+Notif: createNotification(orderId, clientId, READY_FOR_PICKUP, msg)
+        Notif-->>-OrderService: savedNotification
+        OrderService-->>-Technician: readyForPickup
+    else Клиентът отказва платената оферта
+        Client->>+OrderService: respondToQuote(orderId, false)
+        OrderService->>+DB: save(quote REJECTED, order READY_FOR_PICKUP)
+        DB-->>-OrderService: updatedOrder
+        OrderService-->>-Client: quoteRejected
+    end
+
+    Receptionist->>+OrderService: deliverOrder(orderId, notes)
+    OrderService->>+DB: save(handoverProtocol, order DELIVERED)
+    DB-->>-OrderService: savedProtocol
+    OrderService-->>-Receptionist: handoverProtocol

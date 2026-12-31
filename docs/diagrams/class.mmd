@@ -1,0 +1,152 @@
+classDiagram
+    class Role {
+        <<enumeration>>
+        ADMIN
+        RECEPTIONIST
+        TECHNICIAN
+        CLIENT
+    }
+
+    class OrderStatus {
+        <<enumeration>>
+        RECEIVED
+        ASSIGNED
+        DIAGNOSED
+        AWAITING_APPROVAL
+        APPROVED
+        REJECTED
+        IN_REPAIR
+        TESTING
+        READY_FOR_PICKUP
+        DELIVERED
+    }
+
+    class QuoteStatus {
+        <<enumeration>>
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    class NotificationType {
+        <<enumeration>>
+        QUOTE_PENDING
+        READY_FOR_PICKUP
+        ORDER_DELAYED
+    }
+
+    class User {
+        -Long id
+        -String fullName
+        -String email
+        -String phone
+        -String passwordHash
+        -Role role
+        -boolean active
+    }
+
+    class DeviceCategory {
+        -Long id
+        -String name
+    }
+
+    class Device {
+        -Long id
+        -String brand
+        -String model
+        -String serialNumber
+        -String accessories
+    }
+
+    class ServiceOrder {
+        -Long id
+        -String orderNumber
+        -String defectDescription
+        -boolean underWarranty
+        -OrderStatus status
+        -String diagnosis
+        -String testResults
+        -LocalDateTime createdAt
+        -LocalDate dueDate
+        -LocalDateTime completedAt
+        +isOverdue() boolean
+    }
+
+    class Quote {
+        -Long id
+        -BigDecimal laborCost
+        -BigDecimal estimatedPartsCost
+        -BigDecimal totalAmount
+        -QuoteStatus status
+        -LocalDateTime respondedAt
+    }
+
+    class Part {
+        -Long id
+        -String name
+        -String sku
+        -BigDecimal unitPrice
+        -int stockQuantity
+    }
+
+    class OrderPart {
+        -Long id
+        -int quantity
+        -BigDecimal unitPriceAtUse
+    }
+
+    class HandoverProtocol {
+        -Long id
+        -String protocolNumber
+        -LocalDateTime handedOverAt
+        -String notes
+    }
+
+    class Notification {
+        -Long id
+        -NotificationType type
+        -String message
+        -boolean readFlag
+        -LocalDateTime createdAt
+    }
+
+    class AiDiagnosticAdvisor {
+        <<interface>>
+        +suggest(String category, String brandModel, String defect) String
+    }
+
+    class PricingStrategy {
+        <<interface>>
+        +calculateTotal(Quote quote, List~OrderPart~ parts) BigDecimal
+    }
+
+    class NotificationService {
+        +createNotification(Long orderId, Long userId, NotificationType type, String message) Notification
+    }
+
+    class ServiceOrderService {
+        +createOrder(Long deviceId, String defect, boolean underWarranty, LocalDate dueDate) ServiceOrder
+        +assignTechnician(Long orderId, Long techId) ServiceOrder
+        +requestAiSuggestion(Long orderId) String
+        +submitDiagnosisAndQuote(Long orderId, String diagnosis, BigDecimal laborCost, BigDecimal estimatedPartsCost) Quote
+        +respondToQuote(Long orderId, boolean approve) ServiceOrder
+        +completeRepair(Long orderId, List~OrderPart~ usedParts, String testResults) ServiceOrder
+        +deliverOrder(Long orderId, String notes) HandoverProtocol
+    }
+
+    User "1" -- "0..*" Device : owns
+    User "0..*" -- "0..*" DeviceCategory : specializesIn
+    DeviceCategory "1" -- "0..*" Device : categorizes
+    Device "1" -- "0..*" ServiceOrder : hasOrders
+    User "1" -- "0..*" ServiceOrder : createdBy
+    User "0..1" -- "0..*" ServiceOrder : assignedTo
+    ServiceOrder "1" -- "0..1" Quote : hasQuote
+    ServiceOrder "1" *-- "0..*" OrderPart : contains
+    Part "1" -- "0..*" OrderPart : usedAs
+    ServiceOrder "1" -- "0..1" HandoverProtocol : closedWith
+    ServiceOrder "1" -- "0..*" Notification : triggers
+    User "1" -- "0..*" Notification : receives
+    ServiceOrderService ..> ServiceOrder : manages
+    ServiceOrderService ..> AiDiagnosticAdvisor : uses
+    ServiceOrderService ..> PricingStrategy : uses
+    ServiceOrderService ..> NotificationService : notifies

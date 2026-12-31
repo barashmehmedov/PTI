@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> RECEIVED
+    RECEIVED --> ASSIGNED : назначаване на техник
+    ASSIGNED --> DIAGNOSED : въведена диагностика
+    DIAGNOSED --> AWAITING_APPROVAL : платен ремонт - изготвена оферта
+    DIAGNOSED --> IN_REPAIR : гаранционен ремонт
+    AWAITING_APPROVAL --> APPROVED : клиентът потвърждава
+    AWAITING_APPROVAL --> REJECTED : клиентът отказва
+    APPROVED --> IN_REPAIR : старт на ремонт
+    REJECTED --> READY_FOR_PICKUP : подготовка за връщане
+    IN_REPAIR --> TESTING : вложени части и ремонт
+    TESTING --> IN_REPAIR : неуспешен тест
+    TESTING --> READY_FOR_PICKUP : успешен тест
+    READY_FOR_PICKUP --> DELIVERED : приемателен протокол
+    DELIVERED --> [*]
