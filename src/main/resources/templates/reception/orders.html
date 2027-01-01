@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Сервизни заявки — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>Приемане на устройство и нова заявка</h1>
+        <p class="muted" style="margin-top:0;">
+            Първо потърсете по сериен номер — ако устройството вече е идвало в сервиза, данните ще се попълнят автоматично и ще се отвори нова заявка.
+        </p>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/reception/orders}" method="get" class="lookup-row" style="margin-bottom:1rem;">
+            <input type="search"
+                   name="serial"
+                   placeholder="Търсене по сериен номер (напр. SN-12345)..."
+                   th:value="${lookupQuery != null ? lookupQuery : orderForm.serialNumber}">
+            <button type="submit" class="btn btn-secondary">Търси устройство</button>
+            <a class="btn btn-outline" style="color:var(--text);border-color:var(--border);"
+               th:href="@{/reception/orders}">Изчисти</a>
+        </form>
+
+        <div class="alert alert-info" th:if="${lookupResult != null}">
+            <strong>Намерено съществуващо устройство:</strong>
+            <span th:text="${lookupResult.brand + ' ' + lookupResult.model + ' (' + lookupResult.categoryName + ')'}">Устройство</span>,
+            клиент: <strong th:text="${lookupResult.clientName}">Клиент</strong>.
+            Предишни сервизни заявки: <strong th:text="${lookupResult.previousOrderCount}">0</strong>.
+            Ще бъде създадена нова заявка към същия запис на устройство (първоначалните данни за устройството се запазват).
+        </div>
+
+        <div class="alert alert-warn" th:if="${lookupNotFound}">
+            Не е намерено устройство със сериен номер <strong th:text="${lookupQuery}">SN</strong>. Попълнете данните по-долу за ново приемане.
+        </div>
+
+        <form th:action="@{/reception/orders}" th:object="${orderForm}" method="post" novalidate>
+            <div class="form-grid">
+                <div>
+                    <label for="serialNumber">Сериен номер *</label>
+                    <input id="serialNumber" type="text" th:field="*{serialNumber}" required>
+                    <div class="field-error" th:errors="*{serialNumber}"></div>
+                </div>
+
+                <div>
+                    <label for="clientId">Клиент *</label>
+                    <select id="clientId" th:field="*{clientId}" required>
+                        <option value="">— Изберете клиент —</option>
+                        <option th:each="c : ${clients}"
+                                th:value="${c.id}"
+                                th:text="${c.fullName + ' (' + c.email + ')'}">Клиент</option>
+                    </select>
+                    <div class="field-error" th:errors="*{clientId}"></div>
+                </div>
+
+                <div>
+                    <label for="categoryId">Категория устройство *</label>
+                    <select id="categoryId" th:field="*{categoryId}" required>
+                        <option value="">— Изберете категория —</option>
+                        <option th:each="cat : ${categories}"
+                                th:value="${cat.id}"
+                                th:text="${cat.name}">Категория</option>
+                    </select>
+                    <div class="field-error" th:errors="*{categoryId}"></div>
+                </div>
+
+                <div>
+                    <label for="brand">Марка *</label>
+                    <input id="brand" type="text" th:field="*{brand}" required>
+                    <div class="field-error" th:errors="*{brand}"></div>
+                </div>
+
+                <div>
+                    <label for="model">Модел *</label>
+                    <input id="model" type="text" th:field="*{model}" required>
+                    <div class="field-error" th:errors="*{model}"></div>
+                </div>
+
+                <div>
+                    <label for="accessories">Комплектовка при приемане</label>
+                    <input id="accessories" type="text" th:field="*{accessories}"
+                           placeholder="напр. зарядно, калъф, кутия">
+                    <div class="field-error" th:errors="*{accessories}"></div>
+                </div>
+
+                <div>
+                    <label for="dueDate">Очакван срок за изпълнение *</label>
+                    <input id="dueDate" type="date" th:field="*{dueDate}" required>
+                    <div class="field-error" th:errors="*{dueDate}"></div>
+                </div>
+
+                <div>
+                    <label for="technicianId">Назначи техник (по избор)</label>
+                    <select id="technicianId" th:field="*{technicianId}">
+                        <option value="">— Без назначен техник засега —</option>
+                        <option th:each="t : ${technicians}"
+                                th:value="${t.id}"
+                                th:attr="data-categories=${#strings.setJoin(t.categoryIds, ',')}"
+                                th:text="${t.fullName + (#lists.isEmpty(t.categoryNames) ? ' (без специализация)' : ' (' + #strings.listJoin(t.categoryNames, ', ') + ')')}">
+                            Техник
+                        </option>
+                    </select>
+                    <div class="field-error" th:errors="*{technicianId}"></div>
+                    <p class="muted" id="techHint" style="font-size:0.8rem;margin:0.25rem 0 0;"></p>
+                </div>
+
+                <div class="form-span">
+                    <label for="reportedDefect">Описан дефект *</label>
+                    <textarea id="reportedDefect" th:field="*{reportedDefect}" required
+                              placeholder="Подробно описание на проблема, съобщен от клиента..."></textarea>
+                    <div class="field-error" th:errors="*{reportedDefect}"></div>
+                </div>
+
+                <div class="form-span" style="margin-top:0.35rem;">
+                    <label class="checkbox-item">
+                        <input type="checkbox" th:field="*{warranty}">
+                        <span><strong>Гаранционна заявка</strong> (прескача ценовото потвърждение от клиента)</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:1rem;">Създай сервизна заявка</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Всички сервизни заявки</h2>
+        <p class="muted" th:if="${#lists.isEmpty(orders)}">Все още няма приети сервизни заявки.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Устройство / Сериен №</th>
+                    <th>Клиент</th>
+                    <th>Техник</th>
+                    <th>Тип</th>
+                    <th>Статус</th>
+                    <th>Срок</th>
+                    <th>Приета на</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${orders}" th:classappend="${o.overdue} ? 'row-overdue' : ''">
+                    <td>
+                        <a class="table-link" th:href="@{/reception/orders/{id}(id=${o.id})}"
+                           th:text="'#' + ${o.id}">#1</a>
+                    </td>
+                    <td>
+                        <strong th:text="${o.deviceDisplay}">Марка Модел</strong><br>
+                        <span class="muted" th:text="${o.categoryName + ' · ' + o.serialNumber}">Категория · SN</span>
+                    </td>
+                    <td th:text="${o.clientName}">Клиент</td>
+                    <td th:text="${o.technicianName != null ? o.technicianName : 'Неназначен'}">—</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${o.warranty} ? ' badge-info' : ' badge-muted'"
+                              th:text="${o.warranty} ? 'Гаранционна' : 'Платена'">Платена</span>
+                    </td>
+                    <td>
+                        <div class="badges-inline">
+                            <span class="badge"
+                                  th:classappend="${o.status.name() == 'DELIVERED' or o.status.name() == 'READY_FOR_PICKUP' ? ' badge-ok' : (o.status.name() == 'REJECTED' or o.status.name() == 'RETURNED_UNREPAIRED' ? ' badge-off' : ' badge-info')}"
+                                  th:text="${o.statusLabel}">Приета</span>
+                            <span class="badge badge-off" th:if="${o.overdue}">Забавена</span>
+                        </div>
+                    </td>
+                    <td th:text="${#temporals.format(o.dueDate, 'dd.MM.yyyy')}">01.01.2027</td>
+                    <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2027 12:00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const categorySelect = document.getElementById("categoryId");
+        const techSelect = document.getElementById("technicianId");
+        const hint = document.getElementById("techHint");
+        if (!categorySelect || !techSelect) return;
+
+        function filterTechnicians() {
+            const selectedCat = categorySelect.value;
+            let visibleCount = 0;
+
+            Array.from(techSelect.options).forEach((opt, idx) => {
+                if (idx === 0) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    return;
+                }
+                if (!selectedCat) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    visibleCount++;
+                    return;
+                }
+                const cats = (opt.dataset.categories || "").split(",").filter(Boolean);
+                const matches = cats.includes(selectedCat);
+                opt.hidden = !matches;
+                opt.disabled = !matches;
+                if (matches) {
+                    visibleCount++;
+                } else if (opt.selected) {
+                    techSelect.value = "";
+                }
+            });
+
+            if (hint) {
+                if (!selectedCat) {
+                    hint.textContent = "Изберете категория, за да се покажат само техниците със съответната специализация.";
+                } else if (visibleCount === 0) {
+                    hint.textContent = "Няма активни техници със специализация за тази категория.";
+                } else {
+                    hint.textContent = "Показани са само техниците със специализация за избраната категория.";
+                }
+            }
+        }
+
+        categorySelect.addEventListener("change", filterTechnicians);
+        filterTechnicians();
+    })();
+</script>
+</body>
+</html>

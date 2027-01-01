@@ -11,6 +11,7 @@
         <a th:href="@{/admin/categories}" sec:authorize="hasRole('ADMIN')">Категории</a>
         <a th:href="@{/reception}" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')">Приемане</a>
         <a th:href="@{/reception/clients}" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')">Клиенти</a>
+        <a th:href="@{/reception/orders}" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')">Заявки</a>
         <a th:href="@{/technician}" sec:authorize="hasAnyRole('ADMIN','TECHNICIAN')">Техник</a>
         <a th:href="@{/client}" sec:authorize="hasRole('CLIENT')">Моите заявки</a>
     </nav>

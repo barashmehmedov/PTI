@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Заявка #' + ${order.id} + ' — ПТИ Сервиз'">Детайли на заявка — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <div class="header-row">
+            <div>
+                <h1 th:text="'Сервизна заявка #' + ${order.id}">Сервизна заявка #1</h1>
+                <div class="badges-inline">
+                    <span class="badge badge-info" th:text="${order.statusLabel}">Статус</span>
+                    <span class="badge"
+                          th:classappend="${order.warranty} ? ' badge-info' : ' badge-muted'"
+                          th:text="${order.warranty} ? 'Гаранционна' : 'Платена'">Платена</span>
+                    <span class="badge badge-warn" th:if="${order.totalOrdersForDevice > 1}"
+                          th:text="'Повторно устройство (заявки: ' + ${order.totalOrdersForDevice} + ')'">
+                        Повторно устройство
+                    </span>
+                    <span class="badge badge-off" th:if="${order.overdue}">Забавена</span>
+                </div>
+            </div>
+
+            <div class="actions-row" style="margin-top:0;">
+                <a class="btn btn-secondary btn-sm"
+                   th:href="@{/reception/orders(serial=${order.serialNumber})}">
+                    Нова заявка за това устройство
+                </a>
+                <a class="btn btn-sm" th:href="@{/reception/orders}">Всички заявки</a>
+            </div>
+        </div>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}" style="margin-top:0.9rem;"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}" style="margin-top:0.9rem;"></div>
+
+        <div class="details-grid">
+            <div>
+                <div class="detail-label">Устройство</div>
+                <div class="detail-value" th:text="${order.brand + ' ' + order.model}">Марка Модел</div>
+                <div class="muted" th:text="${order.categoryName}">Категория</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Сериен номер</div>
+                <div class="detail-value" th:text="${order.serialNumber}">SN-123</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Клиент</div>
+                <div class="detail-value" th:text="${order.clientName}">Име</div>
+                <div class="muted" th:text="${order.clientEmail}">email</div>
+                <div class="muted" th:if="${order.clientPhone != null}" th:text="${order.clientPhone}">phone</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Приемчик</div>
+                <div class="detail-value" th:text="${order.receptionistName}">Приемчик</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Назначен техник</div>
+                <div class="detail-value" th:text="${order.technicianName != null ? order.technicianName : 'Не е назначен'}">—</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Приета на / Срок</div>
+                <div class="detail-value" th:text="${#temporals.format(order.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2027</div>
+                <div class="muted" th:text="'Срок: ' + ${#temporals.format(order.dueDate, 'dd.MM.yyyy')}">Срок</div>
+            </div>
+
+            <div class="form-span">
+                <div class="detail-label">Комплектовка</div>
+                <div class="detail-value" th:text="${order.accessories != null ? order.accessories : 'Не е описана'}">—</div>
+            </div>
+
+            <div class="form-span">
+                <div class="detail-label">Описан дефект</div>
+                <div class="detail-box" th:text="${order.reportedDefect}">Описание на дефекта</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" th:if="${order.assignable}">
+        <h2>Назначаване / смяна на техник</h2>
+        <p class="muted" style="margin-top:0;">
+            Показани са само активните техници със специализация в категория <strong th:text="${order.categoryName}">Категория</strong>.
+        </p>
+
+        <div class="alert alert-warn" th:if="${#lists.isEmpty(eligibleTechnicians)}">
+            Няма активни техници със специализация за тази категория. Администраторът трябва да добави специализация в меню „Служители“.
+        </div>
+
+        <form th:if="${!#lists.isEmpty(eligibleTechnicians)}"
+              th:action="@{/reception/orders/{id}/assign(id=${order.id})}"
+              method="post"
+              class="lookup-row">
+            <select name="technicianId" required style="flex:1 1 280px;">
+                <option value="">— Изберете техник —</option>
+                <option th:each="t : ${eligibleTechnicians}"
+                        th:value="${t.id}"
+                        th:selected="${order.technicianId != null and order.technicianId.equals(t.id)}"
+                        th:text="${t.fullName}">Техник</option>
+            </select>
+            <button type="submit" class="btn">Запази техник</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>История на статусите</h2>
+        <p class="muted" th:if="${#lists.isEmpty(order.history)}">Няма записана история.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(order.history)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Дата и час</th>
+                    <th>Промяна</th>
+                    <th>От потребител</th>
+                    <th>Бележка</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${order.history}">
+                    <td th:text="${#temporals.format(h.changedAt, 'dd.MM.yyyy HH:mm')}">01.01.2027 12:00</td>
+                    <td>
+                        <span class="muted" th:text="${h.fromStatusLabel}">—</span>
+                        <span> → </span>
+                        <strong th:text="${h.toStatusLabel}">Приета</strong>
+                    </td>
+                    <td th:text="${h.changedByName}">Потребител</td>
+                    <td th:text="${h.note != null ? h.note : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

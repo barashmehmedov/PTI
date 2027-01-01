@@ -76,4 +76,6 @@ public interface ServiceOrderRepository extends JpaRepository<ServiceOrder, Long
             @Param("from") LocalDateTime from,
             @Param("toExclusive") LocalDateTime toExclusive
     );
+
+    long countByDeviceId(Long deviceId);
 }
