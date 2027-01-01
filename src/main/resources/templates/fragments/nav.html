@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="navbar" class="topbar">
+    <a class="topbar-brand" th:href="@{/}">ПТИ Сервиз</a>
+
+    <nav class="topbar-links">
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Админ</a>
+        <a th:href="@{/reception}" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')">Приемане</a>
+        <a th:href="@{/technician}" sec:authorize="hasAnyRole('ADMIN','TECHNICIAN')">Техник</a>
+        <a th:href="@{/client}" sec:authorize="hasRole('CLIENT')">Моите заявки</a>
+    </nav>
+
+    <div class="topbar-user" sec:authorize="isAuthenticated()">
+        <span sec:authentication="principal.fullName">Потребител</span>
+        <span class="badge" sec:authentication="principal.role">ROLE</span>
+        <form th:action="@{/logout}" method="post" style="margin:0;">
+            <button type="submit" class="btn btn-outline">Изход</button>
+        </form>
+    </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${pageTitle} + ' — ПТИ Сервиз'">Табло — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1 th:text="${pageTitle}">Табло</h1>
+        <p class="muted">
+            Здравей, <strong th:text="${user.fullName}">Потребител</strong>
+            (<span th:text="${user.role}">ROLE</span>).
+        </p>
+        <p th:text="${roleSummary}">Обобщение на модула.</p>
+    </div>
+</main>
+</body>
+</html>

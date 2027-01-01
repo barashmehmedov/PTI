@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="login-wrap">
+    <div class="card">
+        <h1>ПТИ Сервиз</h1>
+        <p class="muted" style="margin-top:0;">Сервиз за електронна техника — вход в системата</p>
+
+        <div class="alert alert-error" th:if="${param.error}">
+            Невалидно потребителско име/имейл или парола.
+        </div>
+        <div class="alert alert-ok" th:if="${param.logout}">
+            Успешно излязохте от системата.
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <label for="username">Потребителско име или имейл</label>
+            <input id="username" name="username" type="text" required autofocus>
+
+            <label for="password">Парола</label>
+            <input id="password" name="password" type="password" required>
+
+            <button type="submit" class="btn btn-full">Вход</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

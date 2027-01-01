@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Нямате достъп — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>403 — Нямате достъп</h1>
+        <p class="muted">Вашата роля няма права за тази страница.</p>
+        <a class="btn" th:href="@{/}">Обратно към началото</a>
+    </div>
+</main>
+</body>
+</html>
