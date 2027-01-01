@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Клиенти — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>Регистриране на клиент</h1>
+        <p class="muted" style="margin-top:0;">След регистрация клиентът може да влиза в портала и да потвърждава или отказва оферти.</p>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/reception/clients}" th:object="${clientForm}" method="post" novalidate>
+            <div class="form-grid">
+                <div>
+                    <label for="username">Потребителско име *</label>
+                    <input id="username" type="text" th:field="*{username}" required>
+                    <div class="field-error" th:errors="*{username}"></div>
+                </div>
+
+                <div>
+                    <label for="email">Имейл *</label>
+                    <input id="email" type="email" th:field="*{email}" required>
+                    <div class="field-error" th:errors="*{email}"></div>
+                </div>
+
+                <div>
+                    <label for="fullName">Три имена *</label>
+                    <input id="fullName" type="text" th:field="*{fullName}" required>
+                    <div class="field-error" th:errors="*{fullName}"></div>
+                </div>
+
+                <div>
+                    <label for="phone">Телефон</label>
+                    <input id="phone" type="tel" th:field="*{phone}">
+                    <div class="field-error" th:errors="*{phone}"></div>
+                </div>
+
+                <div>
+                    <label for="password">Първоначална парола *</label>
+                    <input id="password" type="password" th:field="*{password}" required>
+                    <div class="field-error" th:errors="*{password}"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:1rem;">Регистрирай клиент</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Регистрирани клиенти</h2>
+        <p class="muted" th:if="${#lists.isEmpty(clients)}">Няма регистрирани клиенти.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(clients)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Име / Потребител</th>
+                    <th>Имейл</th>
+                    <th>Телефон</th>
+                    <th>Статус</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${clients}">
+                    <td>
+                        <strong th:text="${c.fullName}">Име</strong><br>
+                        <span class="muted" th:text="${c.username}">username</span>
+                    </td>
+                    <td th:text="${c.email}">email</td>
+                    <td th:text="${c.phone != null ? c.phone : '—'}">—</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${c.enabled} ? ' badge-ok' : ' badge-off'"
+                              th:text="${c.enabled} ? 'Активен' : 'Деактивиран'">Активен</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

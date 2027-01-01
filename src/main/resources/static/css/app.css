@@ -91,3 +91,77 @@ input[type="text"], input[type="password"], input[type="email"] {
     font-size: 0.75rem;
     font-weight: 600;
 }
+
+input[type="tel"],
+select,
+textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: #fff;
+}
+textarea { resize: vertical; min-height: 76px; }
+
+.card + .card { margin-top: 1.25rem; }
+.card h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.25rem 1rem;
+}
+.form-span { grid-column: 1 / -1; }
+.field-error {
+    color: var(--danger-text);
+    font-size: 0.82rem;
+    margin-top: 0.25rem;
+}
+
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.35rem;
+}
+.checkbox-group.compact { gap: 0.3rem 0.75rem; margin-top: 0; }
+.checkbox-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    font-weight: 400;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+.spec-form { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.inline-form { display: inline; margin: 0; }
+
+.table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td {
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+th {
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+tbody tr:last-child td { border-bottom: none; }
+
+.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.82rem; }
+.btn-danger { background: #dc2626; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-ok { background: #16a34a; }
+.btn-ok:hover { background: #15803d; }
+
+.badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge-off { background: var(--danger-bg); color: var(--danger-text); }
+.hidden { display: none; }

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Служители и специализации — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>Създаване на служител</h1>
+        <p class="muted" style="margin-top:0;">Добавяне на приемчици и техници със специализации по категории устройства.</p>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/admin/staff}" th:object="${staffForm}" method="post" novalidate>
+            <div class="form-grid">
+                <div>
+                    <label for="username">Потребителско име *</label>
+                    <input id="username" type="text" th:field="*{username}" required>
+                    <div class="field-error" th:errors="*{username}"></div>
+                </div>
+
+                <div>
+                    <label for="email">Имейл *</label>
+                    <input id="email" type="email" th:field="*{email}" required>
+                    <div class="field-error" th:errors="*{email}"></div>
+                </div>
+
+                <div>
+                    <label for="fullName">Три имена *</label>
+                    <input id="fullName" type="text" th:field="*{fullName}" required>
+                    <div class="field-error" th:errors="*{fullName}"></div>
+                </div>
+
+                <div>
+                    <label for="phone">Телефон</label>
+                    <input id="phone" type="tel" th:field="*{phone}">
+                    <div class="field-error" th:errors="*{phone}"></div>
+                </div>
+
+                <div>
+                    <label for="password">Парола *</label>
+                    <input id="password" type="password" th:field="*{password}" required>
+                    <div class="field-error" th:errors="*{password}"></div>
+                </div>
+
+                <div>
+                    <label for="role">Роля *</label>
+                    <select id="role" th:field="*{role}">
+                        <option value="TECHNICIAN">Техник</option>
+                        <option value="RECEPTIONIST">Приемчик</option>
+                    </select>
+                    <div class="field-error" th:errors="*{role}"></div>
+                </div>
+
+                <div class="form-span" id="specBlock">
+                    <label>Специализации (само за техници)</label>
+                    <div class="checkbox-group" th:if="${!#lists.isEmpty(categories)}">
+                        <label class="checkbox-item" th:each="cat : ${categories}">
+                            <input type="checkbox" th:field="*{categoryIds}" th:value="${cat.id}">
+                            <span th:text="${cat.name}">Категория</span>
+                        </label>
+                    </div>
+                    <p class="muted" th:if="${#lists.isEmpty(categories)}" style="margin:0.25rem 0 0;">
+                        Все още няма добавени категории устройства.
+                    </p>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:1rem;">Създай служител</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Техници и специализации</h2>
+        <p class="muted" th:if="${#lists.isEmpty(technicians)}">Няма регистрирани техници.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(technicians)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Име / Потребител</th>
+                    <th>Контакти</th>
+                    <th>Статус</th>
+                    <th>Специализации</th>
+                    <th>Действие</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tech : ${technicians}">
+                    <td>
+                        <strong th:text="${tech.fullName}">Име</strong><br>
+                        <span class="muted" th:text="${tech.username}">username</span>
+                    </td>
+                    <td>
+                        <span th:text="${tech.email}">email</span><br>
+                        <span class="muted" th:text="${tech.phone != null ? tech.phone : '—'}">—</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${tech.enabled} ? ' badge-ok' : ' badge-off'"
+                              th:text="${tech.enabled} ? 'Активен' : 'Деактивиран'">Активен</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/staff/{id}/specializations(id=${tech.id})}" method="post" class="spec-form">
+                            <div class="checkbox-group compact">
+                                <label class="checkbox-item" th:each="cat : ${categories}">
+                                    <input type="checkbox"
+                                           name="categoryIds"
+                                           th:value="${cat.id}"
+                                           th:checked="${tech.categoryIds.contains(cat.id)}">
+                                    <span th:text="${cat.name}">Категория</span>
+                                </label>
+                            </div>
+                            <button type="submit" class="btn btn-sm">Запази специализации</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/staff/{id}/toggle(id=${tech.id})}" method="post" class="inline-form">
+                            <button type="submit"
+                                    th:class="${tech.enabled} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-ok'"
+                                    th:text="${tech.enabled} ? 'Деактивирай' : 'Активирай'">Деактивирай</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Приемчици</h2>
+        <p class="muted" th:if="${#lists.isEmpty(receptionists)}">Няма регистрирани приемчици.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(receptionists)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Име / Потребител</th>
+                    <th>Имейл</th>
+                    <th>Телефон</th>
+                    <th>Статус</th>
+                    <th>Действие</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rec : ${receptionists}">
+                    <td>
+                        <strong th:text="${rec.fullName}">Име</strong><br>
+                        <span class="muted" th:text="${rec.username}">username</span>
+                    </td>
+                    <td th:text="${rec.email}">email</td>
+                    <td th:text="${rec.phone != null ? rec.phone : '—'}">—</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${rec.enabled} ? ' badge-ok' : ' badge-off'"
+                              th:text="${rec.enabled} ? 'Активен' : 'Деактивиран'">Активен</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/staff/{id}/toggle(id=${rec.id})}" method="post" class="inline-form">
+                            <button type="submit"
+                                    th:class="${rec.enabled} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-ok'"
+                                    th:text="${rec.enabled} ? 'Деактивирай' : 'Активирай'">Деактивирай</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const roleSelect = document.getElementById("role");
+        const specBlock = document.getElementById("specBlock");
+        function toggleSpecs() {
+            specBlock.classList.toggle("hidden", roleSelect.value !== "TECHNICIAN");
+        }
+        if (roleSelect && specBlock) {
+            roleSelect.addEventListener("change", toggleSpecs);
+            toggleSpecs();
+        }
+    })();
+</script>
+</body>
+</html>
