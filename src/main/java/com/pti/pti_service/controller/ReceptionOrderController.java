@@ -7,6 +7,8 @@ import com.pti.pti_service.dto.OrderDetailDto;
 import com.pti.pti_service.dto.ServiceOrderIntakeForm;
 import com.pti.pti_service.exception.BusinessException;
 import com.pti.pti_service.model.Role;
+import com.pti.pti_service.dto.HandoverProtocol;
+import com.pti.pti_service.service.RepairWorkflowService;
 import com.pti.pti_service.service.ServiceOrderService;
 import com.pti.pti_service.service.UserManagementService;
 import jakarta.validation.Valid;
@@ -29,13 +31,15 @@ public class ReceptionOrderController {
 
     private final ServiceOrderService orderService;
     private final UserManagementService userManagementService;
+    private final RepairWorkflowService workflowService;
 
     public ReceptionOrderController(
             ServiceOrderService orderService,
-            UserManagementService userManagementService
+            UserManagementService userManagementService, RepairWorkflowService workflowService
     ) {
         this.orderService = orderService;
         this.userManagementService = userManagementService;
+        this.workflowService = workflowService;
     }
 
     @GetMapping
@@ -113,6 +117,7 @@ public class ReceptionOrderController {
                     "eligibleTechnicians",
                     orderService.getEligibleTechniciansForCategory(order.categoryId())
             );
+            model.addAttribute("repair", workflowService.getRepairDetail(id));
             return "reception/order-details";
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -136,10 +141,65 @@ public class ReceptionOrderController {
         return "redirect:/reception/orders/" + id;
     }
 
+    @PostMapping("/{id}/deliver")
+    public String deliverOrder(
+            @PathVariable Long id,
+            @AuthenticationPrincipal PtiUserDetails actor,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            String protocolNo = workflowService.deliverOrder(id, actor.getId());
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Устройството е предадено. Издаден е приемателен протокол " + protocolNo + "."
+            );
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/reception/orders/" + id;
+    }
+
+    @PostMapping("/{id}/return")
+    public String returnUnrepaired(
+            @PathVariable Long id,
+            @RequestParam(value = "reason", required = false) String reason,
+            @AuthenticationPrincipal PtiUserDetails actor,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            String protocolNo = workflowService.returnUnrepaired(id, reason, actor.getId());
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Устройството е върнато без ремонт с протокол " + protocolNo + "."
+            );
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/reception/orders/" + id;
+    }
+
+    @GetMapping("/{id}/protocol")
+    public String protocol(
+            @PathVariable Long id,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            HandoverProtocol protocol = workflowService.buildProtocol(id);
+            model.addAttribute("protocol", protocol);
+            model.addAttribute("backUrl", "/reception/orders/" + id);
+            return "reception/protocol";
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/reception/orders/" + id;
+        }
+    }
+
     private void populateOrdersModel(Model model) {
         model.addAttribute("categories", userManagementService.getAllCategories());
         model.addAttribute("clients", userManagementService.getUsersByRole(Role.CLIENT));
         model.addAttribute("technicians", orderService.getEnabledTechnicians());
         model.addAttribute("orders", orderService.getAllOrders());
     }
+
 }

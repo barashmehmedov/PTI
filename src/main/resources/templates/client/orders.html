@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Моите сервизни заявки — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>Моите сервизни заявки</h1>
+        <p class="muted" style="margin-top:0;">
+            Следете статуса на вашите устройства, потвърждавайте или отказвайте оферти и преглеждайте приемателните протоколи.
+        </p>
+
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <p class="muted" th:if="${#lists.isEmpty(orders)}">Все още нямате подадени устройства в сервиза.</p>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Устройство / Сериен №</th>
+                    <th>Тип</th>
+                    <th>Статус</th>
+                    <th>Срок</th>
+                    <th>Приета на</th>
+                    <th>Действие</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${orders}">
+                    <td><strong th:text="'#' + ${o.id}">#1</strong></td>
+                    <td>
+                        <strong th:text="${o.deviceDisplay}">Марка Модел</strong><br>
+                        <span class="muted" th:text="${o.categoryName + ' · ' + o.serialNumber}">Категория · SN</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${o.warranty ? ' badge-info' : ' badge-muted'}"
+                              th:text="${o.warranty ? 'Гаранционна' : 'Платена'}">Платена</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${o.status.name() == 'DELIVERED' or o.status.name() == 'READY_FOR_PICKUP' ? ' badge-ok' : (o.status.name() == 'REJECTED' or o.status.name() == 'RETURNED_UNREPAIRED' ? ' badge-off' : (o.status.name() == 'AWAITING_APPROVAL' ? ' badge-warn' : ' badge-info'))}"
+                              th:text="${o.statusLabel}">Статус</span>
+                    </td>
+                    <td th:text="${#temporals.format(o.dueDate, 'dd.MM.yyyy')}">01.01.2027</td>
+                    <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2027 12:00</td>
+                    <td>
+                        <a class="btn btn-sm" th:href="@{/client/orders/{id}(id=${o.id})}">Детайли</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

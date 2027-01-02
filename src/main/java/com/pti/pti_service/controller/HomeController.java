@@ -44,20 +44,4 @@ public class HomeController {
         model.addAttribute("user", user);
         return "dashboard";
     }
-
-    @GetMapping("/technician")
-    public String technicianDashboard(@AuthenticationPrincipal PtiUserDetails user, Model model) {
-        model.addAttribute("pageTitle", "Панел техник");
-        model.addAttribute("roleSummary", "Диагностика, оферти, вложени части и тестове след ремонт.");
-        model.addAttribute("user", user);
-        return "dashboard";
-    }
-
-    @GetMapping("/client")
-    public String clientDashboard(@AuthenticationPrincipal PtiUserDetails user, Model model) {
-        model.addAttribute("pageTitle", "Клиентски портал");
-        model.addAttribute("roleSummary", "Преглед на собствени устройства, заявки и потвърждение/отказ на оферти.");
-        model.addAttribute("user", user);
-        return "dashboard";
-    }
 }

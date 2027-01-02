@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="bg"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Обработка на заявка #' + ${order.id} + ' — ПТИ Сервиз'">Обработка на заявка — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <div class="header-row">
+            <div>
+                <h1 th:text="'Сервизна заявка #' + ${order.id}">Сервизна заявка #1</h1>
+                <div class="badges-inline">
+                    <span class="badge"
+                          th:classappend="${order.status.name() == 'DELIVERED' or order.status.name() == 'READY_FOR_PICKUP' ? ' badge-ok' : (order.status.name() == 'REJECTED' or order.status.name() == 'RETURNED_UNREPAIRED' ? ' badge-off' : (order.status.name() == 'AWAITING_APPROVAL' ? ' badge-warn' : ' badge-info'))}"
+                          th:text="${order.statusLabel}">Статус</span>
+                    <span class="badge"
+                          th:classappend="${order.warranty ? ' badge-info' : ' badge-muted'}"
+                          th:text="${order.warranty ? 'Гаранционна' : 'Платена'}">Платена</span>
+                    <span class="badge badge-off" th:if="${order.overdue}">Забавена</span>
+                </div>
+            </div>
+
+            <div class="actions-row" style="margin-top:0;">
+                <a class="btn btn-secondary btn-sm"
+                   sec:authorize="hasRole('ADMIN')"
+                   th:if="${order.status.name() == 'READY_FOR_PICKUP' or order.closed}"
+                   th:href="@{/reception/orders/{id}/protocol(id=${order.id})}">
+                    Протокол
+                </a>
+                <a class="btn btn-sm" th:href="@{/technician}">Назад към списъка</a>
+            </div>
+        </div>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}" style="margin-top:0.9rem;"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}" style="margin-top:0.9rem;"></div>
+
+        <div class="details-grid">
+            <div>
+                <div class="detail-label">Устройство</div>
+                <div class="detail-value" th:text="${order.brand + ' ' + order.model}">Марка Модел</div>
+                <div class="muted" th:text="${order.categoryName + ' · ' + order.serialNumber}">Категория · SN</div>
+            </div>
+            <div>
+                <div class="detail-label">Клиент</div>
+                <div class="detail-value" th:text="${order.clientName}">Клиент</div>
+                <div class="muted" th:text="${order.clientEmail}">email</div>
+            </div>
+            <div>
+                <div class="detail-label">Назначен техник</div>
+                <div class="detail-value" th:text="${order.technicianName != null ? order.technicianName : 'Неназначен'}">—</div>
+            </div>
+            <div>
+                <div class="detail-label">Срок за изпълнение</div>
+                <div class="detail-value" th:text="${#temporals.format(order.dueDate, 'dd.MM.yyyy')}">01.01.2027</div>
+                <div class="muted" th:if="${order.protocolNumber != null}"
+                     th:text="'Протокол: ' + ${order.protocolNumber}">Протокол</div>
+            </div>
+            <div class="form-span">
+                <div class="detail-label">Комплектовка при приемане</div>
+                <div class="detail-value" th:text="${order.accessories != null ? order.accessories : 'Не е описана'}">—</div>
+            </div>
+            <div class="form-span">
+                <div class="detail-label">Описан дефект от клиента</div>
+                <div class="detail-box" th:text="${order.reportedDefect}">Дефект</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>1. Диагностика</h2>
+        <form th:if="${!order.closed and order.status.name() != 'READY_FOR_PICKUP' and order.status.name() != 'TESTED'}"
+              th:action="@{/technician/orders/{id}/diagnosis(id=${order.id})}"
+              th:object="${diagnosisForm}"
+              method="post"
+              novalidate>
+            <label for="diagnosticNotes">Констатации и план за ремонт *</label>
+            <textarea id="diagnosticNotes" th:field="*{diagnosticNotes}" rows="4"
+                      placeholder="Опишете установения дефект, причина и необходимите действия..." required></textarea>
+            <div class="field-error" th:errors="*{diagnosticNotes}"></div>
+            <button type="submit" class="btn" style="margin-top:0.75rem;">Запази диагностика</button>
+        </form>
+
+        <div th:if="${order.closed or order.status.name() == 'READY_FOR_PICKUP' or order.status.name() == 'TESTED'}">
+            <div class="detail-box" th:text="${order.diagnosticNotes != null ? order.diagnosticNotes : 'Няма въведени бележки.'}"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>2. Ценови оферти</h2>
+
+        <div class="alert alert-info" th:if="${order.warranty and order.canCreateQuote}">
+            Заявката е <strong>гаранционна</strong> — при създаване системата прилага <code>WarrantyPricingStrategy</code> (0.00 EUR, автоматично одобрена).
+        </div>
+
+        <form th:if="${order.canCreateQuote}"
+              th:action="@{/technician/orders/{id}/quotes(id=${order.id})}"
+              th:object="${quoteForm}"
+              method="post"
+              novalidate
+              style="margin-bottom:1.1rem;">
+            <div class="form-grid">
+                <div>
+                    <label for="laborCost">Труд (EUR) *</label>
+                    <input id="laborCost" type="number" step="0.01" min="0" th:field="*{laborCost}" required>
+                    <div class="field-error" th:errors="*{laborCost}"></div>
+                </div>
+                <div>
+                    <label for="partsCost">Части по оферта (EUR) *</label>
+                    <input id="partsCost" type="number" step="0.01" min="0" th:field="*{partsCost}" required>
+                    <div class="field-error" th:errors="*{partsCost}"></div>
+                </div>
+                <div class="form-span">
+                    <label for="notes">Допълнителни бележки към офертата</label>
+                    <textarea id="notes" th:field="*{notes}" placeholder="Срок за доставка на част, условия и др."></textarea>
+                    <div class="field-error" th:errors="*{notes}"></div>
+                </div>
+            </div>
+            <button type="submit" class="btn" style="margin-top:0.75rem;">Изготви оферта</button>
+        </form>
+
+        <div class="alert alert-warn" th:if="${order.status.name() == 'AWAITING_APPROVAL'}">
+            Очаква се потвърждение или отказ от клиента преди да започне платеният ремонт.
+        </div>
+
+        <div th:if="${order.canStartRepair}" style="margin-bottom:1rem;">
+            <form th:action="@{/technician/orders/{id}/start-repair(id=${order.id})}" method="post">
+                <button type="submit" class="btn btn-ok">Започни ремонта</button>
+            </form>
+        </div>
+
+        <p class="muted" th:if="${#lists.isEmpty(order.quotes)}">Все още няма изготвени оферти.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(order.quotes)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Труд</th>
+                    <th>Части</th>
+                    <th>Общо</th>
+                    <th>Статус</th>
+                    <th>Бележки / Отговор</th>
+                    <th>Дата</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="q : ${order.quotes}">
+                    <td th:text="'#' + ${q.id}">#1</td>
+                    <td th:text="${#numbers.formatDecimal(q.laborCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td th:text="${#numbers.formatDecimal(q.partsCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td><strong th:text="${#numbers.formatDecimal(q.totalCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</strong></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${q.status.name() == 'APPROVED' ? ' badge-ok' : (q.status.name() == 'REJECTED' ? ' badge-off' : ' badge-warn')}"
+                              th:text="${q.statusLabel}">Статус</span>
+                    </td>
+                    <td>
+                        <div th:if="${q.notes != null}" style="white-space:pre-wrap;" th:text="${q.notes}"></div>
+                        <div class="muted" th:if="${q.clientComment != null}"
+                             th:text="'Коментар: ' + ${q.clientComment}"></div>
+                    </td>
+                    <td th:text="${#temporals.format(q.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2027 12:00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>3. Вложени резервни части</h2>
+
+        <form th:if="${order.canManageParts}"
+              th:action="@{/technician/orders/{id}/parts(id=${order.id})}"
+              th:object="${orderPartForm}"
+              method="post"
+              novalidate
+              class="lookup-row"
+              style="margin-bottom:1rem;">
+            <select th:field="*{partId}" required style="flex:1 1 300px;">
+                <option value="">— Изберете резервна част от склада —</option>
+                <option th:each="p : ${catalogParts}"
+                        th:value="${p.id}"
+                        th:disabled="${p.stockQty == 0}"
+                        th:text="${p.sku + ' — ' + p.name + ' (' + #numbers.formatDecimal(p.unitPrice, 1, 'NONE', 2, 'POINT') + ' EUR, налично: ' + p.stockQty + ' бр.)'}">
+                    Част
+                </option>
+            </select>
+            <input type="number" min="1" step="1" th:field="*{quantity}"
+                   class="input-compact" placeholder="Брой" required>
+            <button type="submit" class="btn">Вложи част</button>
+        </form>
+        <div class="field-error" th:if="${order.canManageParts}" th:errors="${orderPartForm.partId}"></div>
+        <div class="field-error" th:if="${order.canManageParts}" th:errors="${orderPartForm.quantity}"></div>
+
+        <p class="muted" th:if="${!order.canManageParts and #lists.isEmpty(order.parts)}">
+            Няма вложени части. Части се добавят, докато заявката е със статус „В ремонт“.
+        </p>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(order.parts)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Наименование</th>
+                    <th>Брой</th>
+                    <th>Ед. цена при влагане</th>
+                    <th>Сума</th>
+                    <th th:if="${order.canManageParts}">Действие</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="op : ${order.parts}">
+                    <td><strong th:text="${op.sku}">SKU</strong></td>
+                    <td th:text="${op.partName}">Част</td>
+                    <td th:text="${op.quantity}">1</td>
+                    <td th:text="${#numbers.formatDecimal(op.unitPriceAtUse, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td><strong th:text="${#numbers.formatDecimal(op.lineTotal, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</strong></td>
+                    <td th:if="${order.canManageParts}">
+                        <form th:action="@{/technician/orders/{id}/parts/{opId}/remove(id=${order.id},opId=${op.id})}"
+                              method="post"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-sm btn-danger">Премахни</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="total-line"
+                 th:text="'Общо вложени части: ' + ${#numbers.formatDecimal(order.partsTotal, 1, 'NONE', 2, 'POINT')} + ' EUR'">
+                Общо: 0.00 EUR
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>4. Тест след ремонт</h2>
+
+        <div th:if="${order.testResult != null}" style="margin-bottom:0.85rem;">
+            <span class="badge"
+                  th:classappend="${order.testResult.name() == 'PASSED' ? ' badge-ok' : ' badge-off'}"
+                  th:text="'Последен тест: ' + ${order.testResultLabel}">Тест</span>
+            <p class="muted" th:if="${order.testNotes != null}"
+               style="margin:0.4rem 0 0;white-space:pre-wrap;" th:text="${order.testNotes}"></p>
+        </div>
+
+        <form th:if="${order.canRecordTest}"
+              th:action="@{/technician/orders/{id}/test(id=${order.id})}"
+              th:object="${testResultForm}"
+              method="post"
+              novalidate>
+            <div class="form-grid">
+                <div>
+                    <label for="testResult">Резултат от теста *</label>
+                    <select id="testResult" th:field="*{testResult}" required>
+                        <option value="">— Изберете резултат —</option>
+                        <option th:each="res : ${testResults}"
+                                th:value="${res.name()}"
+                                th:text="${res.name() == 'PASSED' ? 'Успешен (готова за получаване)' : 'Неуспешен (остава в ремонт)'}">
+                            Резултат
+                        </option>
+                    </select>
+                    <div class="field-error" th:errors="*{testResult}"></div>
+                </div>
+                <div class="form-span">
+                    <label for="testNotes">Бележки от тестването</label>
+                    <textarea id="testNotes" th:field="*{testNotes}"
+                              placeholder="Проверени функции, измерени параметри, забележки..."></textarea>
+                    <div class="field-error" th:errors="*{testNotes}"></div>
+                </div>
+            </div>
+            <button type="submit" class="btn" style="margin-top:0.75rem;">Запиши резултат от теста</button>
+        </form>
+
+        <p class="muted" th:if="${!order.canRecordTest and order.testResult == null}">
+            Тестът се записва след стартиране на ремонта (статус „В ремонт“).
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>История на статусите</h2>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(order.history)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Дата и час</th>
+                    <th>Промяна</th>
+                    <th>От потребител</th>
+                    <th>Бележка</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${order.history}">
+                    <td th:text="${#temporals.format(h.changedAt, 'dd.MM.yyyy HH:mm')}">01.01.2027 12:00</td>
+                    <td>
+                        <span class="muted" th:text="${h.fromStatusLabel}">—</span>
+                        <span> → </span>
+                        <strong th:text="${h.toStatusLabel}">Статус</strong>
+                    </td>
+                    <td th:text="${h.changedByName}">Потребител</td>
+                    <td th:text="${h.note != null ? h.note : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

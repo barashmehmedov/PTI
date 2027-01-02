@@ -109,7 +109,118 @@
             <button type="submit" class="btn">Запази техник</button>
         </form>
     </div>
+    <div class="card">
+        <h2>Диагностика, оферти, части и тест</h2>
 
+        <div class="details-grid">
+            <div class="form-span">
+                <div class="detail-label">Диагностика</div>
+                <div class="detail-box"
+                     th:text="${repair.diagnosticNotes != null ? repair.diagnosticNotes : 'Все още не е извършена.'}">—</div>
+            </div>
+            <div>
+                <div class="detail-label">Тест след ремонт</div>
+                <div class="detail-value" th:text="${repair.testResultLabel}">—</div>
+                <div class="muted" th:if="${repair.testNotes != null}" th:text="${repair.testNotes}"></div>
+            </div>
+            <div>
+                <div class="detail-label">Вложени части (общо)</div>
+                <div class="detail-value"
+                     th:text="${#numbers.formatDecimal(repair.partsTotal, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</div>
+            </div>
+            <div>
+                <div class="detail-label">Номер на протокол</div>
+                <div class="detail-value"
+                     th:text="${repair.protocolNumber != null ? repair.protocolNumber : 'Още не е издаден'}">—</div>
+            </div>
+        </div>
+
+        <h3 style="margin:1.1rem 0 0.4rem;font-size:1rem;">Оферти</h3>
+        <p class="muted" th:if="${#lists.isEmpty(repair.quotes)}">Няма изготвени оферти.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(repair.quotes)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Труд</th>
+                    <th>Части</th>
+                    <th>Общо</th>
+                    <th>Статус</th>
+                    <th>Коментар от клиент</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="q : ${repair.quotes}">
+                    <td th:text="'#' + ${q.id}">#1</td>
+                    <td th:text="${#numbers.formatDecimal(q.laborCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td th:text="${#numbers.formatDecimal(q.partsCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td><strong th:text="${#numbers.formatDecimal(q.totalCost, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</strong></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${q.status.name() == 'APPROVED' ? ' badge-ok' : (q.status.name() == 'REJECTED' ? ' badge-off' : ' badge-warn')}"
+                              th:text="${q.statusLabel}">Статус</span>
+                    </td>
+                    <td th:text="${q.clientComment != null ? q.clientComment : '—'}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 style="margin:1.1rem 0 0.4rem;font-size:1rem;">Вложени резервни части</h3>
+        <p class="muted" th:if="${#lists.isEmpty(repair.parts)}">Няма вложени части.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(repair.parts)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Наименование</th>
+                    <th>Брой</th>
+                    <th>Ед. цена</th>
+                    <th>Сума</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="op : ${repair.parts}">
+                    <td th:text="${op.sku}">SKU</td>
+                    <td th:text="${op.partName}">Част</td>
+                    <td th:text="${op.quantity}">1</td>
+                    <td th:text="${#numbers.formatDecimal(op.unitPriceAtUse, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td th:text="${#numbers.formatDecimal(op.lineTotal, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card"
+         th:if="${repair.canDeliver or repair.canReturnUnrepaired or repair.status.name() == 'READY_FOR_PICKUP' or repair.closed}">
+        <h2>Предаване и приемателен протокол</h2>
+
+        <div class="actions-row" style="margin-top:0;">
+            <form th:if="${repair.canDeliver}"
+                  th:action="@{/reception/orders/{id}/deliver(id=${order.id})}"
+                  method="post"
+                  class="inline-form">
+                <button type="submit" class="btn btn-ok">Предай устройството и издай протокол</button>
+            </form>
+
+            <a class="btn btn-secondary"
+               th:if="${repair.status.name() == 'READY_FOR_PICKUP' or repair.closed}"
+               th:href="@{/reception/orders/{id}/protocol(id=${order.id})}">
+                Преглед / печат на протокол
+            </a>
+        </div>
+
+        <form th:if="${repair.canReturnUnrepaired}"
+              th:action="@{/reception/orders/{id}/return(id=${order.id})}"
+              method="post"
+              class="lookup-row"
+              style="margin-top:1rem;">
+            <input type="text" name="reason" placeholder="Причина за връщане без ремонт (напр. отказана оферта)...">
+            <button type="submit" class="btn btn-danger">Върни без ремонт</button>
+        </form>
+    </div>
+    
     <div class="card">
         <h2>История на статусите</h2>
         <p class="muted" th:if="${#lists.isEmpty(order.history)}">Няма записана история.</p>

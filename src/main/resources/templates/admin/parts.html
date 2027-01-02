@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Резервни части — ПТИ Сервиз</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="card">
+        <h1>Добавяне на резервна част</h1>
+        <p class="muted" style="margin-top:0;">
+            При влагане на част в сервизна заявка текущата цена се запазва като историческа стойност (<code>unit_price_at_use</code>).
+        </p>
+
+        <div class="alert alert-ok" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/admin/parts}" th:object="${partForm}" method="post" novalidate>
+            <div class="form-grid">
+                <div>
+                    <label for="sku">Каталожен номер (SKU) *</label>
+                    <input id="sku" type="text" th:field="*{sku}" placeholder="напр. SCR-IPH13-OLED" required>
+                    <div class="field-error" th:errors="*{sku}"></div>
+                </div>
+
+                <div>
+                    <label for="name">Наименование *</label>
+                    <input id="name" type="text" th:field="*{name}" placeholder="напр. Дисплей OLED" required>
+                    <div class="field-error" th:errors="*{name}"></div>
+                </div>
+
+                <div>
+                    <label for="unitPrice">Единична цена (EUR) *</label>
+                    <input id="unitPrice" type="number" step="0.01" min="0" th:field="*{unitPrice}" required>
+                    <div class="field-error" th:errors="*{unitPrice}"></div>
+                </div>
+
+                <div>
+                    <label for="stockQty">Наличност (бр.) *</label>
+                    <input id="stockQty" type="number" step="1" min="0" th:field="*{stockQty}" required>
+                    <div class="field-error" th:errors="*{stockQty}"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" style="margin-top:1rem;">Добави част</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Складова наличност</h2>
+        <p class="muted" th:if="${#lists.isEmpty(parts)}">Няма добавени резервни части.</p>
+        <div class="table-wrap" th:if="${!#lists.isEmpty(parts)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Наименование</th>
+                    <th>Актуална цена</th>
+                    <th>Наличност</th>
+                    <th>Бърза редакция (Цена / Брой)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${parts}">
+                    <td><strong th:text="${p.sku}">SKU</strong></td>
+                    <td th:text="${p.name}">Част</td>
+                    <td th:text="${#numbers.formatDecimal(p.unitPrice, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${p.stockQty == 0 ? ' badge-off' : (p.stockQty <= 3 ? ' badge-warn' : ' badge-ok')}"
+                              th:text="${p.stockQty + ' бр.'}">0 бр.</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/parts/{id}/update(id=${p.id})}"
+                              method="post"
+                              class="inline-update-form">
+                            <input class="input-compact" type="number" step="0.01" min="0"
+                                   name="unitPrice" th:value="${p.unitPrice}" required>
+                            <input class="input-compact" type="number" step="1" min="0"
+                                   name="stockQty" th:value="${p.stockQty}" required>
+                            <button type="submit" class="btn btn-sm">Запази</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

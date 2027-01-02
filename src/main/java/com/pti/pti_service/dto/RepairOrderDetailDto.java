@@ -1,0 +1,48 @@
+package com.pti.pti_service.dto;
+
+import com.pti.pti_service.model.OrderStatus;
+import com.pti.pti_service.model.TestResult;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record RepairOrderDetailDto(
+        Long id,
+        String serialNumber,
+        String categoryName,
+        String brand,
+        String model,
+        String clientName,
+        String clientEmail,
+        String clientPhone,
+        String receptionistName,
+        Long technicianId,
+        String technicianName,
+        String accessories,
+        String reportedDefect,
+        boolean warranty,
+        OrderStatus status,
+        String statusLabel,
+        String diagnosticNotes,
+        TestResult testResult,
+        String testResultLabel,
+        String testNotes,
+        String protocolNumber,
+        LocalDate dueDate,
+        LocalDateTime createdAt,
+        LocalDateTime completedAt,
+        LocalDateTime deliveredAt,
+        boolean overdue,
+        boolean closed,
+        boolean canCreateQuote,
+        boolean canStartRepair,
+        boolean canManageParts,
+        boolean canRecordTest,
+        boolean canDeliver,
+        boolean canReturnUnrepaired,
+        BigDecimal partsTotal,
+        List<QuoteDto> quotes,
+        List<OrderPartDto> parts,
+        List<StatusHistoryDto> history
+) {}

@@ -247,3 +247,87 @@ input[type="number"] {
 .table-link:hover { text-decoration: underline; }
 .row-overdue { background: #fff7ed; }
 .badges-inline { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+
+.input-compact {
+    width: 110px !important;
+    padding: 0.35rem 0.5rem !important;
+    font-size: 0.88rem !important;
+}
+.inline-update-form {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.total-line {
+    text-align: right;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-top: 0.75rem;
+}
+
+.protocol-sheet {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.protocol-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    border-bottom: 2px solid var(--text);
+    padding-bottom: 0.85rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+.protocol-header h1 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+.protocol-section { margin-top: 1.25rem; }
+.protocol-section h2 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.25rem;
+}
+.protocol-total {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+.signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    margin-top: 2.75rem;
+    break-inside: avoid;
+}
+.sign-box {
+    border-top: 1px solid var(--text);
+    padding-top: 0.4rem;
+    font-size: 0.88rem;
+}
+
+@media print {
+    body { background: #fff; color: #000; }
+    .topbar, .no-print { display: none !important; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .protocol-sheet {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+    }
+    .protocol-total, .detail-box {
+        background: #fff;
+        border: 1px solid #94a3b8;
+    }
+    th { background: #f1f5f9 !important; color: #000 !important; }
+    .badge { border: 1px solid #94a3b8; background: #fff !important; color: #000 !important; }
+    @page { size: A4; margin: 14mm; }
+}

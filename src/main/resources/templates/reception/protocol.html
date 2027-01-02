@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Протокол ' + ${protocol.protocolNumber} + ' — ПТИ Сервиз'">Приемателен протокол</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/nav :: navbar}"></div>
+
+<main class="container">
+    <div class="actions-row no-print" style="margin:0 0 1rem;">
+        <button type="button" class="btn" onclick="window.print()">Отпечатай / Запази като PDF</button>
+        <a class="btn btn-secondary" th:href="@{${backUrl}}">Назад към заявката</a>
+    </div>
+
+    <article class="protocol-sheet">
+        <div class="protocol-header">
+            <div>
+                <h1>ПТИ Сервиз — Приемателно-предавателен протокол</h1>
+                <div class="muted">Сервиз за електронна техника</div>
+            </div>
+            <div style="text-align:right;">
+                <div><strong th:text="'№ ' + ${protocol.protocolNumber}">№ PTI-2027-00001</strong></div>
+                <div class="muted" th:text="'Сервизна заявка #' + ${protocol.orderId}">Заявка #1</div>
+                <div style="margin-top:0.25rem;">
+                    <span class="badge badge-info" th:text="${protocol.outcomeLabel}">Статус</span>
+                    <span class="badge badge-muted"
+                          th:text="${protocol.warranty ? 'Гаранционен' : 'Платен'}">Платен</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="protocol-section">
+            <h2>Данни за клиента и устройството</h2>
+            <div class="details-grid">
+                <div>
+                    <div class="detail-label">Клиент</div>
+                    <div class="detail-value" th:text="${protocol.clientName}">Име</div>
+                    <div class="muted" th:text="${protocol.clientEmail}">email</div>
+                    <div class="muted" th:if="${protocol.clientPhone != null}" th:text="${protocol.clientPhone}">phone</div>
+                </div>
+                <div>
+                    <div class="detail-label">Устройство</div>
+                    <div class="detail-value" th:text="${protocol.brand + ' ' + protocol.model}">Марка Модел</div>
+                    <div class="muted" th:text="${protocol.categoryName}">Категория</div>
+                </div>
+                <div>
+                    <div class="detail-label">Сериен номер</div>
+                    <div class="detail-value" th:text="${protocol.serialNumber}">SN</div>
+                </div>
+                <div>
+                    <div class="detail-label">Комплектовка</div>
+                    <div class="detail-value" th:text="${protocol.accessories != null ? protocol.accessories : 'Не е описана'}">—</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="protocol-section">
+            <h2>Хронология и персонал</h2>
+            <div class="details-grid">
+                <div>
+                    <div class="detail-label">Прието на</div>
+                    <div class="detail-value" th:text="${#temporals.format(protocol.receivedAt, 'dd.MM.yyyy HH:mm')}">—</div>
+                </div>
+                <div>
+                    <div class="detail-label">Завършено на</div>
+                    <div class="detail-value"
+                         th:text="${protocol.completedAt != null ? #temporals.format(protocol.completedAt, 'dd.MM.yyyy HH:mm') : '—'}">—</div>
+                </div>
+                <div>
+                    <div class="detail-label">Предадено на</div>
+                    <div class="detail-value"
+                         th:text="${protocol.deliveredAt != null ? #temporals.format(protocol.deliveredAt, 'dd.MM.yyyy HH:mm') : 'Очаква предаване'}">—</div>
+                </div>
+                <div>
+                    <div class="detail-label">Приемчик / Техник</div>
+                    <div class="detail-value"
+                         th:text="${protocol.receptionistName + ' / ' + (protocol.technicianName != null ? protocol.technicianName : '—')}">—</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="protocol-section">
+            <h2>Дефект, диагностика и тест</h2>
+            <div class="detail-label">Описан дефект при приемане</div>
+            <div class="detail-box" th:text="${protocol.reportedDefect}">Дефект</div>
+
+            <div class="detail-label" style="margin-top:0.75rem;">Констатации от диагностиката</div>
+            <div class="detail-box"
+                 th:text="${protocol.diagnosticNotes != null ? protocol.diagnosticNotes : 'Няма записана диагностика.'}">—</div>
+
+            <div class="detail-label" style="margin-top:0.75rem;">Тест след ремонт</div>
+            <div class="detail-value" th:text="${protocol.testResultLabel}">—</div>
+            <div class="detail-box" th:if="${protocol.testNotes != null}" th:text="${protocol.testNotes}"></div>
+        </section>
+
+        <section class="protocol-section">
+            <h2>Вложени резервни части</h2>
+            <p class="muted" th:if="${#lists.isEmpty(protocol.usedParts)}">Няма вложени резервни части.</p>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(protocol.usedParts)}">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Наименование</th>
+                        <th>Брой</th>
+                        <th>Ед. цена</th>
+                        <th>Стойност</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${protocol.usedParts}">
+                        <td th:text="${p.sku}">SKU</td>
+                        <td th:text="${p.partName}">Част</td>
+                        <td th:text="${p.quantity}">1</td>
+                        <td th:text="${#numbers.formatDecimal(p.unitPriceAtUse, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                        <td th:text="${#numbers.formatDecimal(p.lineTotal, 1, 'NONE', 2, 'POINT') + ' EUR'}">0.00 EUR</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="total-line"
+                     th:text="'Стойност на вложените части: ' + ${#numbers.formatDecimal(protocol.usedPartsTotal, 1, 'NONE', 2, 'POINT')} + ' EUR'">
+                    0.00 EUR
+                </div>
+            </div>
+        </section>
+
+        <div class="protocol-total">
+            <div style="font-size:1.1rem;font-weight:700;"
+                 th:text="'Крайна сума към клиента: ' + ${#numbers.formatDecimal(protocol.agreedTotalCost, 1, 'NONE', 2, 'POINT')} + ' EUR'">
+                Крайна сума: 0.00 EUR
+            </div>
+            <div class="muted" style="margin-top:0.25rem;" th:text="${protocol.paymentNote}">Бележка за плащането</div>
+        </div>
+
+        <div class="signatures">
+            <div class="sign-box">
+                <strong>Предал (ПТИ Сервиз)</strong><br>
+                <span class="muted">Име и подпис</span>
+            </div>
+            <div class="sign-box">
+                <strong>Получил (Клиент)</strong><br>
+                <span class="muted" th:text="${protocol.clientName + ' — подпис'}">Име и подпис</span>
+            </div>
+        </div>
+    </article>
+</main>
+</body>
+</html>
